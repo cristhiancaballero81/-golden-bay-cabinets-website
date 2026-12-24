@@ -55,14 +55,20 @@
   /* Header */
   header{position:sticky;top:0;z-index:50;background:rgba(17,17,16,.96);color:#f3efe4;backdrop-filter:blur(6px)}
   .bar{display:flex;align-items:center;gap:18px;padding:8px 20px;max-width:1180px;margin:0 auto}
-  .bar .logo{height:66px;width:auto}
-  nav.main{margin-left:auto;display:flex;gap:22px}
+  .bar>a{flex:0 1 auto;min-width:0}
+  .bar .logo{height:66px;width:auto;max-width:100%}
+  nav.main{margin-left:auto;display:flex;gap:22px;min-width:0}
   nav.main a{text-decoration:none;font-size:.95rem;letter-spacing:.04em;padding:8px 2px}
   nav.main a:hover{color:var(--gold-soft)}
-  .lang{display:flex;border:1px solid #4a463c;border-radius:999px;overflow:hidden}
-  .lang button{background:none;border:0;color:#cfc9b8;font:inherit;font-size:.85rem;padding:8px 13px;cursor:pointer;min-height:36px}
+  .lang{position:relative;z-index:60;display:flex;flex:0 0 auto;pointer-events:auto;touch-action:manipulation;
+    border:1px solid #4a463c;border-radius:999px;overflow:hidden}
+  .lang button{position:relative;z-index:1;background:none;border:0;color:#cfc9b8;font:inherit;font-size:.9rem;
+    padding:10px 16px;cursor:pointer;min-width:52px;min-height:44px;pointer-events:auto;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .lang button:active{background:#3a372e}
   .lang button[aria-pressed="true"]{background:var(--gold);color:#141310;font-weight:600}
-  @media(max-width:820px){nav.main{display:none}.bar .logo{height:57px}.lang{margin-left:auto}}
+  @media(max-width:820px){nav.main{display:none}.bar{gap:12px;padding:8px 16px}
+    .bar .logo{height:57px;max-width:calc(100vw - 152px)}.lang{margin-left:auto}}
 
   /* Hero */
   .hero{background:var(--black);color:#f3efe4;padding:56px 0 0;overflow:hidden}
@@ -915,12 +921,37 @@
     document.querySelectorAll("[data-alt-es]").forEach(function(el){
       el.setAttribute("alt", next === "es" ? el.getAttribute("data-alt-es") : el.getAttribute("data-alt-en"));
     });
-    document.getElementById("lang-en").setAttribute("aria-pressed", next === "en" ? "true" : "false");
-    document.getElementById("lang-es").setAttribute("aria-pressed", next === "es" ? "true" : "false");
+    var btnEn = document.getElementById("lang-en");
+    var btnEs = document.getElementById("lang-es");
+    if(btnEn) btnEn.setAttribute("aria-pressed", next === "en" ? "true" : "false");
+    if(btnEs) btnEs.setAttribute("aria-pressed", next === "es" ? "true" : "false");
     renderPhotos();
   }
-  document.getElementById("lang-en").addEventListener("click", function(){ setLang("en"); });
-  document.getElementById("lang-es").addEventListener("click", function(){ setLang("es"); });
+  /* Bind directly when the buttons exist; the delegated listener below is a
+     safety net so the toggle still works even if this script ever runs
+     before the header markup is parsed. setLang is idempotent, so a tap
+     handled by both paths simply applies the same language twice. */
+  function bindLangButtons(){
+    var btnEn = document.getElementById("lang-en");
+    var btnEs = document.getElementById("lang-es");
+    if(btnEn && !btnEn.dataset.langBound){
+      btnEn.dataset.langBound = "1";
+      btnEn.addEventListener("click", function(){ setLang("en"); });
+    }
+    if(btnEs && !btnEs.dataset.langBound){
+      btnEs.dataset.langBound = "1";
+      btnEs.addEventListener("click", function(){ setLang("es"); });
+    }
+  }
+  bindLangButtons();
+  if(document.readyState === "loading"){
+    document.addEventListener("DOMContentLoaded", bindLangButtons);
+  }
+  document.addEventListener("click", function(ev){
+    var t = ev.target;
+    var btn = t && t.closest ? t.closest("#lang-en, #lang-es") : null;
+    if(btn) setLang(btn.id === "lang-es" ? "es" : "en");
+  });
 
   function field(id){ return document.getElementById(id).value.trim(); }
 
